@@ -6,13 +6,13 @@ function RegisterPage() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [errors, setErrors] = useState([])
   const { login } = useAuth()
   const navigate = useNavigate()
 
   function handleSubmit(e) {
     e.preventDefault()
-    setError('')
+    setErrors([])
 
     fetch('http://localhost:5291/api/auth/register', {
       method: 'POST',
@@ -22,73 +22,87 @@ function RegisterPage() {
       .then(res => res.json().then(data => ({ ok: res.ok, data })))
       .then(({ ok, data }) => {
         if (!ok) {
-          setError(data.message || 'Greška pri registraciji')
+          if (data.errors) {
+            const errorList = Object.values(data.errors).flat()
+            setErrors(errorList)
+          } else {
+            setErrors([data.message || 'Greška pri registraciji'])
+          }
           return
         }
         login(data.token, data.user)
         navigate('/')
       })
-      .catch(() => setError('Greška na serveru'))
-  }
-
-  const inputStyle = {
-    width: '100%', padding: '12px', border: '1px solid #ddd',
-    borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box'
+      .catch(() => setErrors(['Greška na serveru']))
   }
 
   return (
-    <div style={{ maxWidth: '400px', margin: '60px auto', padding: '20px' }}>
-      <h2>Registracija</h2>
-      {error && (
-        <p style={{ color: '#ff4444', backgroundColor: '#ffe0e0', padding: '10px', borderRadius: '6px' }}>
-          {error}
-        </p>
-      )}
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: '12px' }}>
-          <label style={{ fontSize: '13px', color: '#666' }}>Ime i prezime</label>
-          <input
-            type="text"
-            value={fullName}
-            onChange={e => setFullName(e.target.value)}
-            placeholder="Petar Petrović"
-            required
-            style={inputStyle}
-          />
+    <div className="container-page animate-in">
+      <div className="mx-auto max-w-md">
+        <div className="card p-6 sm:p-8">
+          <div className="mb-6">
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">Registracija</h2>
+            <p className="mt-1 text-sm text-slate-500">Napravi nalog i kreni u kupovinu.</p>
+          </div>
+
+          {errors.length > 0 && (
+            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              <p className="font-semibold">Proveri formu:</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {errors.map((err, i) => (
+                  <li key={i}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="label">Ime i prezime</label>
+              <input
+                type="text"
+                value={fullName}
+                onChange={e => setFullName(e.target.value)}
+                placeholder="Petar Petrović"
+                required
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="label">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="vas@email.com"
+                required
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="label">Lozinka</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Min. 6 karaktera, 1 veliko slovo, 1 broj"
+                required
+                className="input"
+              />
+            </div>
+            <button type="submit" className="btn btn-primary w-full py-3 text-base">
+              Registruj se
+            </button>
+          </form>
+
+          <p className="mt-5 text-center text-sm text-slate-600">
+            Već imate nalog?{' '}
+            <Link to="/login" className="font-semibold text-brand hover:text-brand-700">
+              Prijavite se
+            </Link>
+          </p>
         </div>
-        <div style={{ marginBottom: '12px' }}>
-          <label style={{ fontSize: '13px', color: '#666' }}>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            placeholder="vas@email.com"
-            required
-            style={inputStyle}
-          />
-        </div>
-        <div style={{ marginBottom: '16px' }}>
-          <label style={{ fontSize: '13px', color: '#666' }}>Lozinka</label>
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="Minimum 6 karaktera"
-            required
-            style={inputStyle}
-          />
-        </div>
-        <button type="submit" style={{
-          width: '100%', padding: '12px', backgroundColor: '#2a9d8f',
-          color: 'white', border: 'none', borderRadius: '6px',
-          fontSize: '16px', fontWeight: 'bold', cursor: 'pointer'
-        }}>
-          Registruj se
-        </button>
-      </form>
-      <p style={{ textAlign: 'center', marginTop: '16px', color: '#666' }}>
-        Već imate nalog? <Link to="/login" style={{ color: '#2a9d8f' }}>Prijavite se</Link>
-      </p>
+      </div>
     </div>
   )
 }

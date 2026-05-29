@@ -7,6 +7,7 @@ using System.Text;
 using EShop.API.Data;
 using EShop.API.Models;
 using EShop.API.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace EShop.API.Controllers;
 
@@ -76,4 +77,35 @@ public class AuthController : ControllerBase
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+        [HttpGet("profile")]
+        [Authorize]
+        public async Task<IActionResult> GetProfile()
+        {
+            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return NotFound();
+            return Ok(new { user.Id, user.Email, user.FullName });
+        }
+
+        [HttpPut("profile")]
+        [Authorize]
+        public async Task<IActionResult> UpdateProfile(UpdateProfileDto dto)
+        {
+            var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return NotFound();
+
+            user.FullName = dto.FullName;
+
+            if (!string.IsNullOrEmpty(dto.NewPassword))
+            {
+                if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+                    return BadRequest(new { message = "Trenutna lozinka nije ispravna" });
+                user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
+            }
+
+            await _context.SaveChangesAsync();
+            return Ok(new { user.Id, user.Email, user.FullName });
+        }
 }

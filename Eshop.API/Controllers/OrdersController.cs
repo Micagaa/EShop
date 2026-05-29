@@ -88,4 +88,34 @@ public class OrdersController : ControllerBase
 
         return CreatedAtAction(nameof(GetOrder), new { id = order.Id }, order);
     }
+
+     [HttpGet("all")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> GetAllOrders()
+        {
+            var orders = await _context.Orders
+                .Include(o => o.Items)
+                .ThenInclude(i => i.Product)
+                .Include(o => o.User)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync();
+
+            return Ok(orders);
+        }
+
+        [HttpPut("{id}/status")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UpdateStatus(int id, [FromBody] string status)
+        {
+            var order = await _context.Orders.FindAsync(id);
+            if (order == null) return NotFound();
+
+            var validStatuses = new[] { "Pending", "Processing", "Shipped", "Delivered", "Cancelled" };
+            if (!validStatuses.Contains(status))
+                return BadRequest(new { message = "Nevažeći status" });
+
+            order.Status = status;
+            await _context.SaveChangesAsync();
+            return Ok(order);
+        }
 }

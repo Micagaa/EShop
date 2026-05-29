@@ -7,16 +7,16 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(localStorage.getItem('token'))
 
   useEffect(() => {
-    if (token) {
-      const payload = JSON.parse(atob(token.split('.')[1]))
-      setUser({
-        id: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"],
-        email: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"],
-        fullName: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"],
-        role: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role"]
-      })
-    }
-  }, [token])
+  if (token) {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    setUser({
+      id: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"],
+      email: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"],
+      fullName: payload["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"],
+      role: payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]
+    })
+  }
+}, [token])
 
   function login(tokenData, userData) {
     localStorage.setItem('token', tokenData)
